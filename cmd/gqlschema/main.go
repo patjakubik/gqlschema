@@ -36,6 +36,7 @@ func main() {
 		noDesc   = flag.Bool("no-descriptions", false, "omit schema descriptions from the output")
 		sorted   = flag.Bool("sort", false, "sort types, fields, arguments, and enum values alphabetically for stable diffs")
 		fixTbl   = flag.Bool("fix-tables", false, "normalize markdown tables in descriptions so they render (blank lines around tables, short rows padded)")
+		fixDep   = flag.Bool("fix-interface-deprecations", false, "move conflicting @deprecated directives into field descriptions when an interface field is active")
 		exts     = flag.String("extensions", "", "fetch the server's non-spec introspection fields: 'json' writes <out>.extensions.json, 'inline' merges them into SDL descriptions, 'both' does both")
 		stamp    = flag.Bool("stamp", false, "prepend a header comment with the generator, version, endpoint, and timestamp")
 		headers  headerFlag
@@ -85,6 +86,9 @@ func main() {
 	}
 	if *exts == "inline" || *exts == "both" {
 		sch.Annotate(ext)
+	}
+	if *fixDep {
+		sch.FixInterfaceDeprecations()
 	}
 	if *fixTbl {
 		sch.FixMarkdownTables()

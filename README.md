@@ -44,6 +44,8 @@ gqlschema -endpoint <url> [flags]
   -no-descriptions   omit schema descriptions from the output
   -sort              sort types, fields, arguments, and enum values alphabetically for stable diffs
   -fix-tables        normalize markdown tables in descriptions so they render and read well (blank lines around tables, short rows padded, columns aligned)
+  -fix-interface-deprecations
+                     move incompatible field deprecations into descriptions
   -extensions value  fetch the server's non-spec introspection fields: 'json' (sidecar), 'inline' (into SDL descriptions), or 'both'
   -stamp             prepend a header comment with the generator, version, endpoint, and timestamp
   -method string     HTTP method for the introspection request (default "POST")
@@ -97,6 +99,23 @@ plain introspection against servers that have neither. Pass `-no-descriptions`
 to omit descriptions (annotations included), or `-extensions=json` to keep the
 metadata in a `schema.extensions.json` sidecar instead.
 
+### Interface field deprecations
+
+Shopify Admin 2026-07 deprecates `ChannelDefinition.id` while keeping
+`Node.id` active. Validators that enforce the [September 2025 interface
+rules](https://spec.graphql.org/September2025/#IsValidImplementation())
+reject this combination.
+
+Add `-fix-interface-deprecations` to the Shopify command above to move
+only conflicting `@deprecated` directives into field descriptions. The
+warning and reason remain readable, but tools that rely on the directive
+will no longer flag these fields as deprecated. Using `-no-descriptions`
+also omits the warning text.
+
+This applies to objects and child interfaces. A single active interface
+field is enough to trigger the fix. Without the flag, gqlschema preserves
+the server's directives.
+
 ## Use as a library
 
 The root package exposes the same fetch and print pipeline for Go programs
@@ -118,6 +137,7 @@ if err != nil {
 }
 sch.Sort()               // optional: stable ordering, like graphql-js lexicographicSortSchema
 sch.Annotate(ext)        // optional: merge extension metadata into descriptions
+sch.FixInterfaceDeprecations() // optional, modifies conflicting fields in place
 sch.FixMarkdownTables()  // optional: make markdown tables in descriptions render
 sdl := sch.SDL(nil) // or &gqlschema.SDLOptions{OmitDescriptions: true}
 ```
